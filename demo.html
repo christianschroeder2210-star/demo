@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zakiflow Inmobiliario - Demo Interactiva</title>
+  <style>
+    body {
+      font-family: "Inter", Arial, sans-serif;
+      background: linear-gradient(180deg, #f5f7fa 0%, #e4ebf7 100%);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .chatbox {
+      width: 380px;
+      height: 640px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .header {
+      background: linear-gradient(90deg, #004aad, #0070f3);
+      color: white;
+      padding: 18px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .messages {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 14px;
+      max-width: 80%;
+      line-height: 1.5;
+      font-size: 15px;
+      word-wrap: break-word;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: slideIn 0.4s ease forwards;
+    }
+    @keyframes slideIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .bot { background: #e6f0ff; align-self: flex-start; }
+    .user { background: #dcf8c6; align-self: flex-end; }
+    .whatsapp {
+      background: #eaffea;
+      border-left: 4px solid #25d366;
+      font-size: 14px;
+    }
+    .footer {
+      padding: 16px;
+      border-top: 1px solid #dcdcdc;
+      display: flex;
+      justify-content: center;
+      background: #fafafa;
+    }
+    button {
+      background: #004aad;
+      color: white;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 15px;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 8px rgba(0,74,173,0.25);
+    }
+    button:hover { background: #003680; transform: translateY(-1px); }
+    button:disabled { opacity: 0.7; cursor: default; transform: none; }
+
+    .call-indicator {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 15px;
+      background: #e6f0ff;
+      color: #004aad;
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-top: 6px;
+      width: fit-content;
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* 🔹 CTA Floating Banner */
+    .cta-banner {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: linear-gradient(90deg, #25d366, #1ebe5d);
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      text-decoration: none;
+      z-index: 10;
+    }
+    .cta-banner:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="chatbox">
+    <div class="header">Zakiflow Inmobiliario</div>
+    <div class="messages" id="chat"></div>
+    <div class="footer">
+      <button id="demoBtn" onclick="startDemo()">Iniciar Demo</button>
+    </div>
+  </div>
+
+  <!-- Nuevo audio ElevenLabs -->
+  <audio id="callAudio" src="https://raw.githubusercontent.com/christianschroeder2210-star/demo/main/ElevenLabs_2025-11-10T20_33_54_Sheila%20Espan%CC%83a%20-%20Social%20Media_pvc_sp112_s100_sb75_se0_b_m2.mp3"></audio>
+
+  <!-- CTA WhatsApp flotante -->
+  <a class="cta-banner" href="https://wa.me/34651492562?text=Hola%20Zakiflow%2C%20quiero%20una%20demo%20personalizada%20para%20mi%20agencia." target="_blank" rel="noopener noreferrer">
+    💬 Solicitar demo para tu agencia
+  </a>
+
+  <script>
+    const chat = document.getElementById("chat");
+    const btn = document.getElementById("demoBtn");
+    const callAudio = document.getElementById("callAudio");
+
+    const steps = [
+      { sender: "bot",  text: "👋 ¡Hola! Soy el asistente virtual de Zakiflow Inmobiliario. ¿Qué tipo de propiedad buscas hoy?" },
+      { sender: "user", text: "Busco un piso cerca de la playa en Torre del Mar." },
+      { sender: "bot",  text: "Perfecto. ¿Tienes un presupuesto aproximado?" },
+      { sender: "user", text: "Hasta 250.000 €." },
+      { sender: "bot",  text: "Genial. Tenemos varias opciones disponibles. Puedo llamarte para explicarte más detalles." },
+      { sender: "bot",  text: "📞 Llamando ahora...", action: "call" }
+    ];
+
+    function addMessage(sender, text, extraClass = "") {
+      const div = document.createElement("div");
+      div.className = `msg ${sender} ${extraClass}`.trim();
+      div.innerHTML = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function startDemo() {
+      btn.disabled = true;
+      chat.innerHTML = "";
+      runStep(0);
+    }
+
+    function runStep(index) {
+      if (index >= steps.length) return;
+      const step = steps[index];
+      setTimeout(() => {
+        addMessage(step.sender, step.text);
+        if (step.action === "call") simulateCallFlow();
+        else runStep(index + 1);
+      }, 1000);
+    }
+
+    function simulateCallFlow() {
+      const callDiv = document.createElement("div");
+      callDiv.className = "call-indicator";
+      callDiv.innerHTML = "📞 Llamada en curso...";
+      chat.appendChild(callDiv);
+      chat.scrollTop = chat.scrollHeight;
+
+      callAudio.currentTime = 0;
+      callAudio.play().catch(() => afterCall());
+      callAudio.onended = () => afterCall();
+    }
+
+    function afterCall() {
+      const indicator = document.querySelector(".call-indicator");
+      if (indicator) indicator.remove();
+
+      setTimeout(() => {
+        addMessage("bot", "🎙️ Llamada completada: el cliente fue atendido automáticamente.");
+      }, 800);
+
+      setTimeout(() => {
+        addMessage(
+          "bot",
+          "💬 <strong>WhatsApp (auto):</strong> Hola 👋, gracias por tu llamada. Aquí tienes 3 pisos cerca de la playa en Torre del Mar por hasta 250.000 €. Haz clic para verlos:",
+          "whatsapp"
+        );
+      }, 2000);
+
+      // ✅ Enlace directo a la página de propiedades dentro del mismo repositorio
+      setTimeout(() => {
+        addMessage(
+          "bot",
+          "👉 <a href='propiedades.html' target='_blank'>Ver propiedades y agendar visita</a>"
+        );
+      }, 3400);
+    }
+  </script>
+</body>
+</html>
